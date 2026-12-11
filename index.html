@@ -228,6 +228,26 @@ h2{font-size:1.45rem}
 .stat span{color:var(--mute);font-size:.9rem}
 .yr{font-size:1.1rem;color:var(--sand)}
 
+/* notifications + announcements */
+.bdg{min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--clay);color:#fff;font-size:.76rem;font-weight:700;display:inline-grid;place-items:center;flex:none}
+.pi.t-comment{background:rgb(160 175 255 / .2);color:#B9C4FF}
+.pi.t-announce{background:rgb(255 140 110 / .2);color:#FFB09A}
+.pt .tag{margin-left:8px;vertical-align:middle}
+.nrow .pt{font-weight:400}
+.nrow .pt b{font-weight:600}
+.nrow.unread{border-color:rgb(242 178 127 / .55);background:rgb(242 178 127 / .1)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--sand);display:inline-block}
+.ngrp{display:flex;flex-direction:column;gap:12px;margin-bottom:22px}
+.gh{font-size:.82rem;font-family:var(--font-body);font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);text-shadow:0 2px 14px rgb(4 8 22 / .7)}
+.ann{border:1px solid var(--line);border-radius:16px;background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:border-color .2s}
+.ann:hover,.ann.open{border-color:var(--sand)}
+.ann.unread{border-color:rgb(242 178 127 / .55)}
+.annh{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;width:100%;padding:16px 18px;border:0;background:none;text-align:left;border-radius:16px}
+.annh .cv{transition:rotate .25s;color:var(--mute)}
+.annh[aria-expanded=true] .cv{rotate:90deg}
+.annb{padding:0 18px 20px 80px;max-width:74ch}
+.annb p{color:var(--ink)}
+
 /* modal + toast */
 #modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:rgb(4 8 22 / .74);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fade .25s ease}
 @keyframes fade{from{opacity:0}}
@@ -320,7 +340,9 @@ const IC={
  out:'<path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M16 8l4 4-4 4M20 12H9"/>',
  cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
  check:'<path d="M5 12l5 5 9-10"/>',
- mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+ bell:'<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+ mega:'<path d="M4 10v4h3l8 4V6L7 10z"/><path d="M18 9a4 4 0 0 1 0 6"/>'
 };
 const ic=(n,s=20)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 const TYPE={course:'Course',tdtp:'TD / TP',exercise:'Exercise / exam',post:'Post'};
@@ -379,7 +401,7 @@ const POSTS=[];
 })();
 
 /* ---------- state ---------- */
-const S={user:null,route:null,q:'',cat:'all',open:new Set(['browse']),draft:{text:'',img:null},addFile:null,signupDone:false,pend:null,myComments:0};
+const S={user:null,route:null,q:'',cat:'all',open:new Set(['browse']),draft:{text:'',img:null},addFile:null,signupDone:false,pend:null,myComments:0,annOpen:new Set(),acat:'all',ncat:'all'};
 const AUTH=new Set(['landing','login','signup']);
 const view=$('#view'),side=$('#side'),top=$('#top'),modal=$('#modal'),bg=$('#bg'),tint=$('#tint'),glow=$('#glow');
 const nv=r=>`data-act="nav" data-route="${esc(JSON.stringify(r))}"`;
@@ -391,8 +413,40 @@ const modPosts=id=>POSTS.filter(p=>p.mod===id&&!p.archived);
 function hl(t,q){if(!q)return esc(t);const lo=t.toLowerCase();let i=0,o='',k;while((k=lo.indexOf(q,i))>-1){o+=esc(t.slice(i,k))+'<mark>'+esc(t.slice(k,k+q.length))+'</mark>';i=k+q.length;}return o+esc(t.slice(i));}
 function toast(msg){const t=$('#toast');t.innerHTML=ic('check')+'<span>'+esc(msg)+'</span>';t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2600);}
 
+/* ---------- announcements + notifications (sample content, replace with the faculty's real news) ---------- */
+const hrs=h=>new Date(Date.now()-36e5*h);
+const CATS=[['all','All'],['exams','Exams'],['timetable','Timetable'],['admin','Administration'],['events','Events']];
+const CATL={exams:'Exams',timetable:'Timetable',admin:'Administration',events:'Events'};
+const ANN=[
+ {id:'a1',cat:'exams',title:'Exam timetable for the autumn session is published',body:'The timetable is now available at the administration office. Check your room and seat number at least two days before each exam, and bring your student card.',date:hrs(5),pinned:true,read:false},
+ {id:'a2',cat:'timetable',title:'Tutorial groups updated for Computer Science',body:'Some TD and TP groups were rebalanced this week. Please check the new lists posted in front of the department office before your next session.',date:hrs(30),read:false},
+ {id:'a3',cat:'admin',title:'Reminder: hand in your registration documents',body:'Students whose file is still incomplete must bring the missing documents to the registrar office, open Monday to Friday during office hours.',date:hrs(24*4),pinned:true,read:true},
+ {id:'a4',cat:'events',title:'Career day with local companies',body:'Companies from the region will present internships and jobs in the main hall. Bring a few printed copies of your CV and come in smart clothes.',date:hrs(24*6),read:false},
+ {id:'a5',cat:'admin',title:'Library opening hours during the exam period',body:'The library stays open later in the evening during exams. Silence is requested in the reading rooms, and group work moves to the ground floor.',date:hrs(24*10),read:true},
+ {id:'a6',cat:'timetable',title:'Thursday lecture moved to amphitheatre B',body:'Because of maintenance work, this Thursday lecture takes place in amphitheatre B at the usual time.',date:hrs(24*13),read:true}
+];
+const NOTIFS=[];
+(function(){
+ const add=(kind,who,mod,i,h,read)=>{const id=`${mod}-${i}`,p=POSTS.find(x=>x.id===id),c=ctxOf(mod);NOTIFS.push({id:'n'+NOTIFS.length,kind,who,item:p.title,mod:MOD[mod].name,date:hrs(h),read:!!read,route:{name:'post',id,mod,fil:c.fil,n:c.n}});};
+ add('newpost','Youssef K.','databases',0,2);
+ add('comment','Hind A.','java',1,9);
+ add('newpost','Lina T.','networks',3,27);
+ add('comment','Omar R.','databases',2,52,true);
+ add('newpost','Salma B.','python',4,24*5,true);
+ add('comment','Imane H.','algorithms-1',0,24*9,true);
+ ANN.forEach(a=>NOTIFS.push({id:'na'+a.id,kind:'announce',item:a.title,mod:CATL[a.cat],date:a.date,read:a.read,route:{name:'announcements',open:a.id}}));
+})();
+const unreadN=()=>NOTIFS.filter(n=>!n.read).length;
+const unreadA=()=>ANN.filter(a=>!a.read).length;
+const badge=n=>n?`<span class="bdg"><span class="sr">${n} unread</span><span aria-hidden="true">${n>9?'9+':n}</span></span>`:'';
+function readAnn(id){const a=ANN.find(x=>x.id===id);if(a)a.read=true;const n=NOTIFS.find(x=>x.id==='na'+id);if(n)n.read=true;}
+const ntext=n=>n.kind==='announce'?`New announcement: <b>${esc(n.item)}</b>`:n.kind==='comment'?`<b>${esc(n.who)}</b> commented on ${n.own?'your post ':''}<b>${esc(n.item)}</b>`:`<b>${esc(n.who)}</b> added <b>${esc(n.item)}</b>`;
+const rel=d=>{const m=Math.max(0,Math.round((Date.now()-d)/6e4));return m<2?'Just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':fmt(d);};
+const sod=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const grp=d=>{const k=Math.round((sod(new Date())-sod(d))/864e5);return k<=0?'Today':k===1?'Yesterday':k<7?'This week':'Earlier';};
+
 /* ---------- backdrop ---------- */
-const BG={landing:['p05',.16],login:['p05',.34],signup:['p02',.6],dashboard:['p04',.7],dept:['p08',.76],sem:['p09',.8],module:['p12',.86],post:['p12',.9],profile:['p11',.64],archive:['p06',.68]};
+const BG={landing:['p05',.16],login:['p05',.34],signup:['p02',.6],dashboard:['p04',.7],dept:['p08',.76],sem:['p09',.8],module:['p12',.86],post:['p12',.9],profile:['p11',.64],archive:['p06',.68],announcements:['p13',.74],notifications:['p03',.74]};
 let curImg=null,layer=0;
 function setBg(name){
  const [img,t]=BG[name];tint.style.setProperty('--t',t);
@@ -453,6 +507,8 @@ function sideHTML(){
 <li><button class="si"${cur(r.name==='profile')} ${nv({name:'profile'})}>${ic('user')}<span class="grow">Profile</span></button></li>
 <li><button class="si"${cur(r.name==='dashboard')} ${nv({name:'dashboard'})}>${ic('home')}<span class="grow">Dashboard</span></button></li>
 <li><button class="si" data-act="tog" data-k="browse" aria-expanded="${ob}">${ic('folder')}<span class="grow">Browse</span>${ic('chev',16).replace('class="ic"','class="ic cv"')}</button>${ob?`<ul class="tree">${t}</ul>`:''}</li>
+<li><button class="si"${cur(r.name==='announcements')} ${nv({name:'announcements'})}>${ic('mega')}<span class="grow">Announcements</span>${badge(unreadA())}</button></li>
+<li><button class="si"${cur(r.name==='notifications')} ${nv({name:'notifications'})}>${ic('bell')}<span class="grow">Notifications</span>${badge(unreadN())}</button></li>
 <li><button class="si"${cur(r.name==='archive')} ${nv({name:'archive'})}>${ic('archive')}<span class="grow">Archive</span></button></li>
 </ul></nav>
 <div class="suser"><span class="av">${esc(ini(full(u)))}</span><div><b>${esc(full(u))}</b><small>${esc(FIL[u.fil].name)}</small></div><button class="btn ghost sm" data-act="logout" aria-label="Log out">${ic('out',18)}</button></div>`;
@@ -465,6 +521,8 @@ function crumbs(r){
   case 'dashboard':return [{label:'Dashboard'}];
   case 'profile':return [D,{label:'Profile'}];
   case 'archive':return [D,{label:'Archive'}];
+  case 'announcements':return [D,{label:'Announcements'}];
+  case 'notifications':return [D,{label:'Notifications'}];
   case 'dept':return [D,{label:DEPT[r.d].name}];
   case 'sem':return [D,dep(r.fil),{label:`${FIL[r.fil].name} · S${r.n}`}];
   case 'module':return [D,dep(r.fil),sem(r.fil,r.n),{label:MOD[r.mod].name}];
@@ -563,6 +621,37 @@ V.profile=()=>{const u=S.user,n=full(u),mine=POSTS.filter(p=>p.author===n);retur
 <section class="panel rv" style="--i:1"><div class="pcard"><span class="av">${esc(ini(n))}</span><dl><dt>Email</dt><dd>${esc(u.email)}</dd><dt>Filière</dt><dd>${esc(FIL[u.fil].name)}</dd><dt>Member since</dt><dd>${TODAY.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</dd></dl></div>
 <div class="stats"><div class="stat"><b>${mine.length}</b><span>posts shared</span></div><div class="stat"><b>${S.myComments}</b><span>comments written</span></div></div></section>
 <section class="panel rv" style="--i:2"><h2>Your posts</h2>${mine.length?`<ul class="mini">${mine.map(p=>{const c=ctxOf(p.mod);return `<li><button class="mrow" ${nv({name:'post',id:p.id,mod:p.mod,fil:c.fil,n:c.n})}><span>${esc(p.title)} · ${esc(MOD[p.mod].name)}</span><span>${fmt(p.date)}</span></button></li>`;}).join('')}</ul>`:'<p class="hint">You have not posted yet. Open a module and press Add.</p>'}</section></div>`;};
+V.announcements=()=>`<div class="pg"><div class="head rv"><p class="eyebrow">Announcements</p><h1>News from the faculty</h1><p class="lead">Official news about exams, timetables and student life. Open one to read it.</p></div>
+<div class="tabs rv" id="atabs" style="--i:1"></div><ul class="plist rv" id="alist" style="--i:2"></ul></div>`;
+function drawAnn(){
+ $('#atabs').innerHTML=CATS.map(([k,l])=>`<button class="tab" aria-pressed="${S.acat===k}" data-act="acat" data-k="${k}">${l}<b>${k==='all'?ANN.length:ANN.filter(a=>a.cat===k).length}</b></button>`).join('');
+ const list=ANN.filter(a=>S.acat==='all'||a.cat===S.acat).sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||b.date-a.date);
+ $('#alist').innerHTML=list.length?list.map(a=>{const o=S.annOpen.has(a.id);return `<li class="ann${o?' open':''}${a.read?'':' unread'}" id="an-${a.id}"><button class="annh" data-act="ann" data-id="${a.id}" aria-expanded="${o}" aria-controls="ab-${a.id}"><span class="pi t-announce">${ic('mega',22)}</span><span class="pb"><span class="pt">${esc(a.title)}${a.read?'':'<span class="tag">New</span>'}</span><span class="pm">${a.pinned?'Pinned · ':''}${CATL[a.cat]} · ${fmt(a.date)}</span></span>${ic('chev',16).replace('class="ic"','class="ic cv"')}</button><div class="annb" id="ab-${a.id}"${o?'':' hidden'}><p>${esc(a.body)}</p></div></li>`;}).join(''):'<li class="empty">No announcements in this category.</li>';
+}
+V.notifications=()=>`<div class="pg"><div class="mhead rv"><div><p class="eyebrow">Notifications</p><h1>What's new</h1></div><button class="btn ghost" data-act="readall">${ic('check')} Mark all as read</button></div>
+<div class="tabs rv" id="ntabs" style="--i:1"></div><div id="nlist" class="rv" style="--i:2"></div></div>`;
+const nrow=n=>`<li><button class="prow nrow${n.read?'':' unread'}" data-act="nopen" data-id="${n.id}"><span class="pi t-${n.kind}">${ic(n.kind==='comment'?'msg':n.kind==='announce'?'mega':'book',22)}</span><span class="pb"><span class="pt">${ntext(n)}</span><span class="pm">${esc(n.mod)}</span></span><span class="pd"><span>${ic('cal',15)} ${rel(n.date)}</span>${n.read?'':'<span><span class="dot"></span> Unread</span>'}</span></button></li>`;
+function drawNotifs(){
+ const T=[['all','All'],['unread','Unread'],['comment','Comments'],['newpost','New posts'],['announce','Announcements']];
+ const ok=(n,k)=>k==='all'||(k==='unread'?!n.read:n.kind===k);
+ $('#ntabs').innerHTML=T.map(([k,l])=>`<button class="tab" aria-pressed="${S.ncat===k}" data-act="ncat" data-k="${k}">${l}<b>${NOTIFS.filter(n=>ok(n,k)).length}</b></button>`).join('');
+ const list=NOTIFS.filter(n=>ok(n,S.ncat)).sort((a,b)=>b.date-a.date),G={};
+ list.forEach(n=>(G[grp(n.date)]||(G[grp(n.date)]=[])).push(n));
+ $('#nlist').innerHTML=list.length?['Today','Yesterday','This week','Earlier'].filter(g=>G[g]).map(g=>`<section class="ngrp"><h2 class="gh">${g}</h2><ul class="plist">${G[g].map(nrow).join('')}</ul></section>`).join(''):`<div class="empty">${S.ncat==='unread'?'You are all caught up.':'Nothing here yet.'}</div>`;
+}
+/* demo: a classmate comments on what you just published */
+function simulateReply(p,r){
+ const who=STUDENTS[Math.floor(Math.random()*STUDENTS.length)];
+ setTimeout(()=>{
+  if(!S.user)return;
+  p.comments.push({who,text:CMT[Math.floor(Math.random()*CMT.length)],date:new Date()});
+  NOTIFS.push({id:'n'+Date.now(),kind:'comment',own:true,who,item:p.title,mod:MOD[r.mod].name,date:new Date(),read:false,route:{name:'post',id:p.id,mod:r.mod,fil:r.fil,n:r.n}});
+  redrawSide();
+  if(S.route.name==='notifications')drawNotifs();
+  if(S.route.name==='post'&&S.route.id===p.id)drawComments();
+  toast(who+' commented on your post');
+ },8000);
+}
 V.archive=()=>{
  const ay=d=>{const y=d.getFullYear();return d.getMonth()>=8?`${y}–${y+1}`:`${y-1}–${y}`;};
  const g={};POSTS.filter(p=>p.archived).sort((a,b)=>b.date-a.date).forEach(p=>(g[ay(p.date)]||(g[ay(p.date)]=[])).push(p));
@@ -571,7 +660,7 @@ ${Object.entries(g).map(([y,ps],i)=>`<section class="panel rv" style="--i:${i+1}
 };
 
 /* ---------- routing ---------- */
-const TITLES={landing:'Welcome',login:'Log in',signup:'Sign up',dashboard:'Dashboard',dept:'Department',sem:'Semester',module:'Module',post:'Post',profile:'Profile',archive:'Archive'};
+const TITLES={landing:'Welcome',login:'Log in',signup:'Sign up',dashboard:'Dashboard',dept:'Department',sem:'Semester',module:'Module',post:'Post',profile:'Profile',archive:'Archive',announcements:'Announcements',notifications:'Notifications'};
 let busy=false;
 async function go(route,first){
  if(busy)return;busy=true;
@@ -582,6 +671,8 @@ async function go(route,first){
  if(route.name==='module'){S.q='';S.cat='all';}
  if(route.name==='signup')S.signupDone=false;
  if(route.name==='post')S.draft={text:'',img:null};
+ if(route.name==='announcements'){S.acat='all';S.annOpen=new Set();if(route.open){S.annOpen.add(route.open);readAnn(route.open);}}
+ if(route.name==='notifications')S.ncat='all';
  if(route.fil){S.open.add('browse');S.open.add('d:'+FIL[route.fil].dept);S.open.add('f:'+route.fil);S.open.add(`s:${route.fil}:${route.n}`);}
  if(route.name==='dept'){S.open.add('browse');S.open.add('d:'+route.d);}
  document.body.classList.toggle('auth',AUTH.has(route.name));
@@ -591,8 +682,11 @@ async function go(route,first){
  view.innerHTML=V[route.name](route);
  if(route.name==='module')drawPosts();
  if(route.name==='post')drawComments();
+ if(route.name==='announcements')drawAnn();
+ if(route.name==='notifications')drawNotifs();
  document.title=`${TITLES[route.name]} · Taroudant Student Space`;
  scrollTo(0,0);view.classList.remove('out');view.focus({preventScroll:true});
+ if(route.open){const e=document.getElementById('an-'+route.open);if(e)e.scrollIntoView({block:'center'});}
  busy=false;
 }
 function redrawSide(){if(S.user&&!AUTH.has(S.route.name)){const y=side.scrollTop;side.innerHTML=sideHTML();side.scrollTop=y;}}
@@ -627,6 +721,11 @@ document.addEventListener('click',e=>{
   case 'add-open':openAdd();break;
   case 'add-close':closeAdd();break;
   case 'rmimg':S.draft.img=null;drawComments();break;
+  case 'acat':S.acat=el.dataset.k;drawAnn();break;
+  case 'ncat':S.ncat=el.dataset.k;drawNotifs();break;
+  case 'ann':{const id=el.dataset.id;if(S.annOpen.has(id))S.annOpen.delete(id);else{S.annOpen.add(id);readAnn(id);}drawAnn();redrawSide();const b=document.querySelector(`[data-act="ann"][data-id="${id}"]`);if(b)b.focus();break;}
+  case 'nopen':{const n=NOTIFS.find(x=>x.id===el.dataset.id);if(n){n.read=true;if(n.kind==='announce')readAnn(n.route.open);go(n.route);}break;}
+  case 'readall':NOTIFS.forEach(n=>n.read=true);ANN.forEach(a=>a.read=true);drawNotifs();redrawSide();toast('All notifications marked as read');break;
  }
 });
 document.addEventListener('input',e=>{
@@ -671,7 +770,7 @@ document.addEventListener('submit',async e=>{
   else if(f&&f.type.startsWith('video/'))p.kind='video';
   else if(f&&f.type==='application/pdf')p.kind='pdf';
   else if(f)p.kind='pdf';
-  POSTS.push(p);closeAdd();S.cat='all';S.q='';const q=$('#q');if(q)q.value='';drawPosts();toast(`Published in ${MOD[r.mod].name}`);
+  POSTS.push(p);closeAdd();S.cat='all';S.q='';const q=$('#q');if(q)q.value='';drawPosts();toast(`Published in ${MOD[r.mod].name}`);simulateReply(p,r);
  }
 });
 document.addEventListener('keydown',e=>{

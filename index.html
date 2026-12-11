@@ -507,8 +507,8 @@ function sideHTML(){
 <li><button class="si"${cur(r.name==='profile')} ${nv({name:'profile'})}>${ic('user')}<span class="grow">Profile</span></button></li>
 <li><button class="si"${cur(r.name==='dashboard')} ${nv({name:'dashboard'})}>${ic('home')}<span class="grow">Dashboard</span></button></li>
 <li><button class="si" data-act="tog" data-k="browse" aria-expanded="${ob}">${ic('folder')}<span class="grow">Browse</span>${ic('chev',16).replace('class="ic"','class="ic cv"')}</button>${ob?`<ul class="tree">${t}</ul>`:''}</li>
-<li><button class="si"${cur(r.name==='announcements')} ${nv({name:'announcements'})}>${ic('mega')}<span class="grow">Announcements</span>${badge(unreadA())}</button></li>
 <li><button class="si"${cur(r.name==='notifications')} ${nv({name:'notifications'})}>${ic('bell')}<span class="grow">Notifications</span>${badge(unreadN())}</button></li>
+<li><button class="si"${cur(r.name==='announcements')} ${nv({name:'announcements'})}>${ic('mega')}<span class="grow">Announcements</span>${badge(unreadA())}</button></li>
 <li><button class="si"${cur(r.name==='archive')} ${nv({name:'archive'})}>${ic('archive')}<span class="grow">Archive</span></button></li>
 </ul></nav>
 <div class="suser"><span class="av">${esc(ini(full(u)))}</span><div><b>${esc(full(u))}</b><small>${esc(FIL[u.fil].name)}</small></div><button class="btn ghost sm" data-act="logout" aria-label="Log out">${ic('out',18)}</button></div>`;
